@@ -20,10 +20,10 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 
 ## A-01: batas waktu bentrok
 - Pertanyaan: 09:00-11:00 dan 11:00-13:00 pada aset yang sama bentrok atau tidak?
-- Keputusan: (isi)
-- Alasan: (isi)
-- Dampak ke kode: (isi)
-- Tes yang membuktikan: (isi)
+- Keputusan: Tidak bentrok. Rentang waktu diperlakukan setengah terbuka: waktu mulai termasuk, waktu selesai tidak termasuk. Dua rentang bentrok hanya jika a.mulai < b.selesai dan b.mulai < a.selesai.
+- Alasan: Peminjaman yang berurutan pada aset yang sama (selesai 11:00, lanjut 11:00) tidak memakai aset bersamaan, sehingga tidak perlu ditolak. Aturan ini juga konsisten dan sederhana: tidak ada menit yang dipakai dua peminjam.
+- Dampak ke kode: JadwalPeminjaman.bentrok memakai perbandingan isBefore (bukan isBefore atau equals) dan hanya memeriksa peminjaman pada aset yang sama (kode aset sama).
+- Tes yang membuktikan: mahasiswa/BatasBentrokTest (selesai sama dengan mulai = tidak bentrok) dan Minggu07JadwalTest.
 
 ## Asumsi lain
 ## A-02: normalisasi kode dan nama aset
@@ -56,3 +56,10 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Tes yang membuktikan: Minggu06DokumenTest (hanya memeriksa berkas ada).
 
 Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubahan skema database, format error API, dan seterusnya.
+
+## A-05: peminjaman ditolak atau dibatalkan dan jadwal
+- Pertanyaan: apakah peminjaman berstatus DITOLAK atau DIBATALKAN masih menempati jadwal?
+- Keputusan: tidak. Keduanya tidak dihitung saat memeriksa bentrok. Status lain tetap menempati jadwal.
+- Alasan: peminjaman yang tidak akan terjadi tidak boleh menghalangi orang lain meminjam aset yang sama.
+- Dampak ke kode: JadwalPeminjaman.bentrok memakai method bantu menempatiJadwal.
+- Tes yang membuktikan: BatasBentrokTest.peminjamanDitolakTidakMenempatiJadwal dan peminjamanDibatalkanTidakMenempatiJadwal.
