@@ -63,3 +63,10 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: peminjaman yang tidak akan terjadi tidak boleh menghalangi orang lain meminjam aset yang sama.
 - Dampak ke kode: JadwalPeminjaman.bentrok memakai method bantu menempatiJadwal.
 - Tes yang membuktikan: BatasBentrokTest.peminjamanDitolakTidakMenempatiJadwal dan peminjamanDibatalkanTidakMenempatiJadwal.
+
+## A-06: status yang dihitung dalam kuota laptop
+- Pertanyaan: apakah peminjaman DIAJUKAN dihitung dalam kuota laptop peminjam?
+- Keputusan: tidak. Hanya DISETUJUI dan DIPINJAM yang dihitung, sesuai aturan kuota di docs/aturan-bisnis.md. DIAJUKAN, DITOLAK, DIBATALKAN, dan DIKEMBALIKAN tidak dihitung.
+- Alasan: pengajuan belum tentu disetujui, jadi belum memegang laptop; menghitungnya akan memblokir peminjam yang pengajuannya nanti ditolak.
+- Dampak ke kode: JadwalPeminjaman.ajukan memakai method bantu laptopAktif.
+- Tes yang membuktikan: KuotaDanStatusTest.diajukanTidakDihitungDalamKuota, dipinjamDihitungDalamKuota, dan dikembalikanTidakDihitungDalamKuota.

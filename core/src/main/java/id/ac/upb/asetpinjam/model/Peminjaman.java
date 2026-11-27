@@ -1,6 +1,10 @@
 package id.ac.upb.asetpinjam.model;
 
 import java.time.LocalDateTime;
+import id.ac.upb.asetpinjam.exception.StatusTidakSahException;
+import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Satu pengajuan peminjaman aset oleh seorang peminjam pada rentang waktu tertentu.
@@ -14,6 +18,11 @@ public class Peminjaman {
     private final LocalDateTime mulai;
     private final LocalDateTime selesai;
     private StatusPeminjaman status = StatusPeminjaman.DIAJUKAN;
+    private static final Map<StatusPeminjaman, Set<StatusPeminjaman>> PERPINDAHAN_SAH = Map.of(
+            StatusPeminjaman.DIAJUKAN, Set.of(StatusPeminjaman.DISETUJUI, StatusPeminjaman.DITOLAK),
+            StatusPeminjaman.DISETUJUI, Set.of(StatusPeminjaman.DIPINJAM, StatusPeminjaman.DIBATALKAN),
+            StatusPeminjaman.DIPINJAM, Set.of(StatusPeminjaman.DIKEMBALIKAN, StatusPeminjaman.TERLAMBAT),
+            StatusPeminjaman.TERLAMBAT, Set.of(StatusPeminjaman.DIKEMBALIKAN));
 
     public Peminjaman(String id, Peminjam peminjam, Aset aset, LocalDateTime mulai, LocalDateTime selesai) {
         if (id == null || id.isBlank() || peminjam == null || aset == null || mulai == null || selesai == null) {
@@ -63,6 +72,12 @@ public class Peminjaman {
      * docs/aturan-bisnis.md. Jika tidak sah, lempar StatusTidakSahException (dengan pesan jelas).
      */
     public void ubahStatus(StatusPeminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 9: Peminjaman.ubahStatus");
+        if (baru == null) {
+            throw new IllegalArgumentException("status tujuan wajib diisi");
+        }
+        if (!PERPINDAHAN_SAH.getOrDefault(status, Set.of()).contains(baru)) {
+            throw new StatusTidakSahException(this.status, baru);
+        }
+        this.status = baru;
     }
 }

@@ -12,7 +12,7 @@ Dua peminjaman pada aset yang sama bentrok bila:
 
 `a.mulai < b.selesai && b.mulai < a.selesai`
 
-Rentang dibaca setengah terbuka `[mulai, selesai)`.
+Rentang dibaca setengah terbuka `(mulai, selesai)`.
 
 | Peminjaman ada | Peminjaman baru | Bentrok? |
 |---|---|---|
