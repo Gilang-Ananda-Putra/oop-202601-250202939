@@ -35,7 +35,7 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
   mengubah data pemanggil secara diam-diam dan rawan salah lokal (toUpperCase tanpa
   Locale.ROOT). Validasi dipisahkan dari normalisasi.
 - Dampak ke kode: Aset (konstruktor, setNama), metode bantu private wajibIsi dan wajibAda.
-- Tes yang membuktikan: (isi nama tes buatan sendiri di folder mahasiswa/ bila sudah dibuat;
+- Tes yang membuktikan: FactoryDanDendaTest.kodeAsetDisimpanApaAdanya (kode "a-01" tetap "a-01"); tes bawaan Minggu02AsetTest.kodeKosongDitolak membuktikan penolakan spasi saja
   tes bawaan Minggu02AsetTest.kodeKosongDitolak membuktikan penolakan spasi saja)
   
 ## A-03: rumus denda progresif
@@ -70,3 +70,10 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: pengajuan belum tentu disetujui, jadi belum memegang laptop; menghitungnya akan memblokir peminjam yang pengajuannya nanti ditolak.
 - Dampak ke kode: JadwalPeminjaman.ajukan memakai method bantu laptopAktif.
 - Tes yang membuktikan: KuotaDanStatusTest.diajukanTidakDihitungDalamKuota, dipinjamDihitungDalamKuota, dan dikembalikanTidakDihitungDalamKuota.
+
+## A-07: ketelitian masukan AsetFactory
+- Pertanyaan: seberapa longgar AsetFactory menerima atribut berupa teks (kapasitas, tingkat risiko)?
+- Keputusan: ketat. Kapasitas harus bilangan bulat murni ("12.5", kosong, dan teks lain ditolak). Tingkat risiko harus persis salah satu nama enum (RENDAH, SEDANG, TINGGI); huruf kecil ("tinggi") ditolak.
+- Alasan: factory menerima teks mentah, jadi menebak maksud pemanggil (membuang spasi, mengubah huruf) bisa menyimpan data yang berbeda dari yang dimaksud tanpa terlihat.
+- Dampak ke kode: AsetFactory.bilanganBulat dan AsetFactory.tingkatRisiko.
+- Tes yang membuktikan: FactoryDanDendaTest.kapasitasBukanBilanganBulatDitolak dan tingkatRisikoHarusPersisNamaEnum.
