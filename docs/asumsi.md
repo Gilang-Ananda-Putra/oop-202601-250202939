@@ -77,3 +77,10 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: factory menerima teks mentah, jadi menebak maksud pemanggil (membuang spasi, mengubah huruf) bisa menyimpan data yang berbeda dari yang dimaksud tanpa terlihat.
 - Dampak ke kode: AsetFactory.bilanganBulat dan AsetFactory.tingkatRisiko.
 - Tes yang membuktikan: FactoryDanDendaTest.kapasitasBukanBilanganBulatDitolak dan tingkatRisikoHarusPersisNamaEnum.
+
+## A-08: pemetaan hierarki aset ke tabel dan perilaku DAO
+- Pertanyaan: bagaimana hierarki Aset (Ruang, Laptop, AlatLab) disimpan, dan apa yang terjadi saat perbarui/perbaruiStatus pada data yang tidak ada?
+- Keputusan: skema bawaan dipakai tanpa perubahan, yaitu satu tabel aset dengan kolom khusus tiap jenis (kapasitas, spesifikasi, nomor_inventaris, laboratorium, tingkat_risiko). Kolom jenis lain diisi NULL. perbarui pada kode yang tidak ada tidak mengubah apa pun dan tidak melempar exception; perbaruiStatus mengembalikan false untuk id yang tidak ada. perbaruiStatus menulis status apa adanya; aturan perpindahan status tetap tanggung jawab Peminjaman.ubahStatus.
+- Alasan: satu tabel membuat pencarian dan daftar semua aset tidak perlu JOIN antar jenis, dan jumlah kolom khusus kecil. Aturan perpindahan status sudah punya satu tempat (model), jadi DAO hanya menyimpan.
+- Dampak ke kode: JdbcAsetDAO.isiKolomJenis dan dariBaris (lewat AsetFactory); JdbcPeminjamanDAO.perbaruiStatus.
+- Tes yang membuktikan: Minggu11DaoTest.simpanLaluCariRuang, simpanLaluCariLaptop, perbaruiMengubahNamaStatusDanKondisi, dan perbaruiStatusPeminjaman.
