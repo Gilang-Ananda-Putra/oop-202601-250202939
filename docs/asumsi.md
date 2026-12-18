@@ -55,8 +55,6 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Dampak ke kode: tidak ada; hanya dokumen docs/uml/.
 - Tes yang membuktikan: Minggu06DokumenTest (hanya memeriksa berkas ada).
 
-Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubahan skema database, format error API, dan seterusnya.
-
 ## A-05: peminjaman ditolak atau dibatalkan dan jadwal
 - Pertanyaan: apakah peminjaman berstatus DITOLAK atau DIBATALKAN masih menempati jadwal?
 - Keputusan: tidak. Keduanya tidak dihitung saat memeriksa bentrok. Status lain tetap menempati jadwal.
@@ -84,3 +82,10 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: satu tabel membuat pencarian dan daftar semua aset tidak perlu JOIN antar jenis, dan jumlah kolom khusus kecil. Aturan perpindahan status sudah punya satu tempat (model), jadi DAO hanya menyimpan.
 - Dampak ke kode: JdbcAsetDAO.isiKolomJenis dan dariBaris (lewat AsetFactory); JdbcPeminjamanDAO.perbaruiStatus.
 - Tes yang membuktikan: Minggu11DaoTest.simpanLaluCariRuang, simpanLaluCariLaptop, perbaruiMengubahNamaStatusDanKondisi, dan perbaruiStatusPeminjaman.
+
+### A-09: Pemetaan AsetRequest ke atribut AsetFactory (Minggu 12)
+
+- **Situasi:** `AsetRequest` memuat semua atribut sekaligus (kapasitas, spesifikasi, nomorInventaris, laboratorium, tingkatRisiko), padahal `AsetFactory.buat` hanya memakai sebagian sesuai jenis, dan field yang tidak dikirim bernilai null.
+- **Keputusan:** `AsetService.atributDari` memilih atribut menurut jenis (RUANG: kapasitas; LAPTOP: spesifikasi, nomorInventaris; ALAT_LAB: laboratorium, tingkatRisiko). Nilai null diteruskan sebagai null, tidak lewat `String.valueOf`, supaya tidak berubah menjadi teks "null". Jenis null ditolak dengan `IllegalArgumentException`. Field milik jenis lain diabaikan.
+- **Alasan:** Pemeriksaan isi atribut tetap satu tempat, yaitu `AsetFactory`, sehingga kapasitas kosong menghasilkan `IllegalArgumentException` yang jelas, bukan `NullPointerException`.
+- **Dampak:** Pada Minggu 12 `IllegalArgumentException` belum dipetakan sehingga menjadi 500. Pemetaan ke 400 dikerjakan di Minggu 13. Cek kode ganda sudah ada di service dan dipetakan ke 409.
