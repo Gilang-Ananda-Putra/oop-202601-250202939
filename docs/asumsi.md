@@ -89,3 +89,10 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - **Keputusan:** `AsetService.atributDari` memilih atribut menurut jenis (RUANG: kapasitas; LAPTOP: spesifikasi, nomorInventaris; ALAT_LAB: laboratorium, tingkatRisiko). Nilai null diteruskan sebagai null, tidak lewat `String.valueOf`, supaya tidak berubah menjadi teks "null". Jenis null ditolak dengan `IllegalArgumentException`. Field milik jenis lain diabaikan.
 - **Alasan:** Pemeriksaan isi atribut tetap satu tempat, yaitu `AsetFactory`, sehingga kapasitas kosong menghasilkan `IllegalArgumentException` yang jelas, bukan `NullPointerException`.
 - **Dampak:** Pada Minggu 12 `IllegalArgumentException` belum dipetakan sehingga menjadi 500. Pemetaan ke 400 dikerjakan di Minggu 13. Cek kode ganda sudah ada di service dan dipetakan ke 409.
+
+## A-10: validasi AsetRequest dan pemetaan error API
+- Pertanyaan: anotasi validasi mana yang dipakai untuk atribut yang bergantung pada jenis (kapasitas, spesifikasi, nomorInventaris, laboratorium, tingkatRisiko)?
+- Keputusan: hanya `jenis` (@NotNull) serta `kode` dan `nama` (@NotBlank) yang divalidasi di AsetRequest. Atribut khusus jenis tidak diberi @NotNull. Pemeriksaannya ditangani AsetFactory dan model, yang melempar IllegalArgumentException, lalu dipetakan ke 400. JSON rusak atau nilai `jenis` yang tidak dikenal juga dipetakan ke 400.
+- Alasan: @NotNull pada kapasitas akan menolak permintaan LAPTOP yang memang tidak memakai kapasitas. Aturan "wajib untuk jenis tertentu" sudah ada satu tempat di AsetFactory, sehingga tidak ditulis dua kali.
+- Dampak ke kode: AsetRequest (anotasi jakarta.validation), AsetController.buat (@Valid), GlobalExceptionHandler (MethodArgumentNotValidException, IllegalArgumentException, HttpMessageNotReadableException).
+- Tes yang membuktikan: Minggu13LanjutanApiTest.kodeKosongDitolakDenganPesanPerField, jenisKosongDitolakDenganPesanPerField, dan aturanDomainYangDilanggarMenjadi400.

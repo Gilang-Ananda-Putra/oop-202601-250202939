@@ -47,6 +47,10 @@ public class AsetService {
     public List<AsetResponse> semua() {
         return repository.semua().stream().map(AsetResponse::dari).toList();    }
 
+        public Halaman<AsetResponse> halaman(int halaman, int ukuran) {
+        return Halaman.dari(semua(), halaman, ukuran);
+    }
+
     /** TODO minggu 12: tidak ketemu melempar AsetTidakDitemukanException. */
     public void hapus(String kode) {
         if (!repository.hapus(kode)) {
