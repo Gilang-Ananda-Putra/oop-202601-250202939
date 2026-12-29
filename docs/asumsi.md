@@ -96,3 +96,47 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Alasan: @NotNull pada kapasitas akan menolak permintaan LAPTOP yang memang tidak memakai kapasitas. Aturan "wajib untuk jenis tertentu" sudah ada satu tempat di AsetFactory, sehingga tidak ditulis dua kali.
 - Dampak ke kode: AsetRequest (anotasi jakarta.validation), AsetController.buat (@Valid), GlobalExceptionHandler (MethodArgumentNotValidException, IllegalArgumentException, HttpMessageNotReadableException).
 - Tes yang membuktikan: Minggu13LanjutanApiTest.kodeKosongDitolakDenganPesanPerField, jenisKosongDitolakDenganPesanPerField, dan aturanDomainYangDilanggarMenjadi400.
+
+## A-11: pembulatan keterlambatan
+- Pertanyaan: keterlambatan dihitung dalam menit, jam, atau hari, dan bagaimana sisa waktu yang tidak genap sehari dibulatkan?
+- Keputusan: dibulatkan ke atas per hari yang dimulai. Terlambat 1 menit dihitung 1 hari, tepat 24 jam dihitung 1 hari, 25 jam dihitung 2 hari. Kembali tepat waktu atau lebih awal dihitung 0 hari.
+- Alasan: denda dasar ditetapkan per hari (varian NIM: Rp6.000/hari), jadi hari yang sudah dimulai dikenai penuh. Kembali lebih awal tidak menghasilkan denda negatif.
+- Dampak ke kode: kelas baru Keterlambatan.hitungHari (core, paket denda), dipanggil PeminjamanService.kembalikan, lalu hasilnya diteruskan ke LayananDenda.hitung.
+- Tes yang membuktikan: AturanAmbiguTest.keterlambatanDibulatkanKeAtasPerHariYangDimulai, terlambat25JamDikenaiDendaDuaHari, dan waktuTidakBolehKosong.
+
+## A-12: aset yang sama dipinjam dua kali pada hari yang sama
+- Pertanyaan: bolehkah aset yang sama dipinjam lebih dari sekali dalam satu hari, termasuk oleh peminjam yang sama?
+- Keputusan: boleh, selama rentang waktunya tidak tumpang tindih. Yang menentukan hanya tumpang tindih waktu pada aset yang sama; siapa peminjamnya tidak berpengaruh.
+- Alasan: aturan bentrok sudah mendefinisikan konflik sebagai waktu yang beririsan. Melarang pinjam dua kali sehari akan menambah aturan yang tidak diminta.
+- Dampak ke kode: tidak ada perubahan; JadwalPeminjaman.bentrok sudah berperilaku demikian. Dikunci dengan tes.
+- Tes yang membuktikan: AturanAmbiguTest.asetSamaBolehDipinjamDuaKaliDiHariSamaBilaTidakTumpangTindih dan asetSamaDiJamTumpangTindihTetapDitolakWalauPeminjamSama.
+
+## A-13: aset rusak sebelum serah terima
+- Pertanyaan: apa yang terjadi pada pengajuan yang sudah DISETUJUI bila asetnya rusak berat sebelum diserahkan?
+- Keputusan: pengajuan tidak dibatalkan otomatis dan statusnya tetap DISETUJUI. Saat serah terima (pinjam), bila aset tidak lagi bisa dipinjam, API menolak dengan 409. Pengajuan itu kemudian dapat dibatalkan lewat DISETUJUI ke DIBATALKAN, sehingga jadwalnya terlepas.
+- Alasan: kerusakan adalah fakta tentang aset, bukan keputusan atas pengajuan. Pembatalan otomatis menyembunyikan kejadian dari pengelola, sedangkan penolakan saat serah terima memaksa keputusan manusia.
+- Dampak ke kode: PeminjamanService.pinjam memeriksa Aset.bisaDipinjam sebelum ubahStatus; AsetTidakTersediaException dipetakan ke 409 di GlobalExceptionHandler.
+- Tes yang membuktikan: AturanAmbiguTest.pengajuanDisetujuiTetapBerlakuTetapiAsetRusakBeratTidakBisaDipinjam dan pengajuanDisetujuiDariAsetRusakDibatalkanLaluMelepasJadwal.
+
+## A-14: pembatalan mendadak
+- Pertanyaan: bolehkah pengajuan DIAJUKAN langsung dibatalkan, dan adakah sanksi atau batas waktu pembatalan?
+- Keputusan: DIAJUKAN ke DIBATALKAN tidak diizinkan (mengikuti peta perpindahan status yang ada, hasilnya 409). DISETUJUI ke DIBATALKAN diizinkan tanpa syarat waktu dan tanpa sanksi.
+- Alasan: peta status sudah menjadi sumber kebenaran perpindahan, jadi tidak ditambah jalur khusus. Sanksi tidak disebut di aturan bisnis, sehingga tidak dibuat.
+- Dampak ke kode: tidak ada perubahan; Peminjaman.ubahStatus sudah berperilaku demikian. PeminjamanService.batalkan hanya meneruskannya.
+- Tes yang membuktikan: AturanAmbiguTest.diajukanTidakBolehLangsungDibatalkan dan disetujuiBolehDibatalkanTanpaSyaratWaktu.
+
+## A-15: keputusan arsitektur API dan database (Minggu 14)
+- Pertanyaan: bagaimana API disambungkan ke PostgreSQL tanpa merusak tes Minggu 12-13, dan bagaimana bentuk data peminjaman di API?
+- Keputusan:
+  1. Repository JDBC aktif hanya pada profil "jdbc" (@Profile dan @Primary). Tanpa profil itu, repository in-memory tetap dipakai sehingga tes Minggu 12-13 tidak berubah.
+  2. JdbcAsetRepository.simpan bersifat upsert: kode yang sudah ada diperbarui, kode baru disisipkan.
+  3. Skema SQL tidak diubah. Denda tidak disimpan di database, hanya dihitung dan dikembalikan pada respons kembalikan.
+  4. Id peminjaman dibuat sistem berbentuk "PJ-" ditambah 8 karakter UUID.
+  5. Durasi ruang tepat sama dengan batas varian (5 jam) diizinkan; lebih dari itu ditolak 400.
+  6. Status TERLAMBAT tidak diubah otomatis; keterlambatan dihitung saat pengembalian.
+  7. Pembaruan status aset dan status peminjaman dilakukan di dua tabel tanpa transaksi bersama.
+  8. Laporan per periode memakai waktu mulai peminjaman dan menghitung semua status.
+  9. Aturan ambigu nomor 4 (biaya kondisi lebih buruk) belum dijawab; yang terjawab 6 dari 7 (nomor 1, 2, 3, 5, 6, 7).
+- Alasan: menjaga tes lama tetap hijau, memakai DAO Minggu 11 apa adanya, dan membatasi perubahan ke satu tempat (PeminjamanService). Tidak adanya transaksi bersama dicatat sebagai keterbatasan yang diketahui.
+- Dampak ke kode: JdbcAsetRepository, JdbcPeminjamanRepository, JdbcPeminjamanDAO.semua dan cariPeminjam, PeminjamanService, KonfigurasiAplikasi, GlobalExceptionHandler.
+- Tes yang membuktikan: Minggu14PeminjamanApiTest.siklusPenuhDenganKeterlambatanTigaHari, jadwalBentrokDitolakDenganStatus409, durasiRuangMelebihiBatasVarianDitolak, dan laporanPerPeriodeMemuatJumlahPerJenis. Dibuktikan juga secara manual lewat Swagger dengan profil jdbc dan Docker Compose (data tampil di tabel peminjaman pada DBeaver).

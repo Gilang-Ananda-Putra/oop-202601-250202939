@@ -1,5 +1,6 @@
 package id.ac.upb.asetpinjam.api.aset;
 
+import org.springframework.web.bind.annotation.PutMapping;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;

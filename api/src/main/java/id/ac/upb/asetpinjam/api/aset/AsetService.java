@@ -51,6 +51,16 @@ public class AsetService {
         return Halaman.dari(semua(), halaman, ukuran);
     }
 
+    public AsetResponse ubah(String kode, AsetUbahRequest permintaan) {
+        Aset aset = repository.cariByKode(kode).orElseThrow(() -> new AsetTidakDitemukanException(kode));
+        aset.setNama(permintaan.nama());
+        if (permintaan.kondisi() != null) {
+            aset.setKondisi(permintaan.kondisi());
+        }
+        repository.simpan(aset);
+        return AsetResponse.dari(aset);
+    }
+
     /** TODO minggu 12: tidak ketemu melempar AsetTidakDitemukanException. */
     public void hapus(String kode) {
         if (!repository.hapus(kode)) {

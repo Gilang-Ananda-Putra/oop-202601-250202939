@@ -10,6 +10,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -19,9 +21,12 @@ import java.util.function.Supplier;
  */
 public class JdbcPeminjamanDAO implements PeminjamanDAO {
 
+    private static final String KOLOM_JOIN = "p.id, p.aset_kode, p.mulai, p.selesai, p.status, " + "m.id AS peminjam_id, m.nama AS peminjam_nama " + "FROM peminjaman p JOIN peminjam m ON m.id = p.peminjam_id";
     private static final String SQL_SIMPAN = "INSERT INTO peminjaman (id, peminjam_id, aset_kode, mulai, selesai, status) VALUES (?, ?, ?, ?, ?, ?)";
-    private static final String SQL_CARI = "SELECT p.id, p.aset_kode, p.mulai, p.selesai, p.status, m.id AS peminjam_id, m.nama AS peminjam_nama " + "FROM peminjaman p JOIN peminjam m ON m.id = p.peminjam_id WHERE p.id = ?";
+    private static final String SQL_CARI = "SELECT " + KOLOM_JOIN + " WHERE p.id = ?";
+    private static final String SQL_SEMUA = "SELECT " + KOLOM_JOIN + " ORDER BY p.mulai, p.id";
     private static final String SQL_PERBARUI_STATUS = "UPDATE peminjaman SET status = ? WHERE id = ?";
+    private static final String SQL_CARI_PEMINJAM = "SELECT id, nama FROM peminjam WHERE id = ?";
 
     private final Supplier<Connection> sumberKoneksi;
     private final AsetDAO asetDao;
@@ -54,21 +59,38 @@ public class JdbcPeminjamanDAO implements PeminjamanDAO {
                 if (!rs.next()) {
                     return Optional.empty();
                 }
-                String kodeAset = rs.getString("aset_kode");
-                Aset aset = asetDao.cariByKode(kodeAset).orElseThrow(
-                        () -> new DataAksesException("Aset " + kodeAset + " untuk peminjaman " + id + " tidak ditemukan", null));
-                Peminjam peminjam = new Peminjam(rs.getString("peminjam_id"), rs.getString("peminjam_nama"));
-                Peminjaman hasil = new Peminjaman(
-                        rs.getString("id"),
-                        peminjam,
-                        aset,
-                        rs.getTimestamp("mulai").toLocalDateTime(),
-                        rs.getTimestamp("selesai").toLocalDateTime());
-                hasil.setStatusDariPenyimpanan(StatusPeminjaman.valueOf(rs.getString("status")));
-                return Optional.of(hasil);
+                return Optional.of(dariBaris(rs));
             }
         } catch (SQLException e) {
             throw new DataAksesException("Gagal mencari peminjaman " + id, e);
+        }
+    }
+
+    public List<Peminjaman> semua() {
+        try (Connection c = sumberKoneksi.get(); PreparedStatement ps = c.prepareStatement(SQL_SEMUA);
+                ResultSet rs = ps.executeQuery()) {
+            List<Peminjaman> hasil = new ArrayList<>();
+            while (rs.next()) {
+                hasil.add(dariBaris(rs));
+            }
+            return hasil;
+        } catch (SQLException e) {
+            throw new DataAksesException("Gagal membaca daftar peminjaman", e);
+        }
+    }
+
+        /** Minggu 14: mencari satu peminjam di tabel peminjam. */
+    public Optional<Peminjam> cariPeminjam(String id) {
+        try (Connection c = sumberKoneksi.get(); PreparedStatement ps = c.prepareStatement(SQL_CARI_PEMINJAM)) {
+            ps.setString(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new Peminjam(rs.getString("id"), rs.getString("nama")));
+            }
+        } catch (SQLException e) {
+            throw new DataAksesException("Gagal mencari peminjam " + id, e);
         }
     }
 
@@ -80,5 +102,21 @@ public class JdbcPeminjamanDAO implements PeminjamanDAO {
         } catch (SQLException e) {
             throw new DataAksesException("Gagal memperbarui status peminjaman " + id, e);
         }
+    }
+
+    private Peminjaman dariBaris(ResultSet rs) throws SQLException {
+        String id = rs.getString("id");
+        String kodeAset = rs.getString("aset_kode");
+        Aset aset = asetDao.cariByKode(kodeAset).orElseThrow(
+                () -> new DataAksesException("Aset " + kodeAset + " untuk peminjaman " + id + " tidak ditemukan", null));
+        Peminjam peminjam = new Peminjam(rs.getString("peminjam_id"), rs.getString("peminjam_nama"));
+        Peminjaman hasil = new Peminjaman(
+                id,
+                peminjam,
+                aset,
+                rs.getTimestamp("mulai").toLocalDateTime(),
+                rs.getTimestamp("selesai").toLocalDateTime());
+        hasil.setStatusDariPenyimpanan(StatusPeminjaman.valueOf(rs.getString("status")));
+        return hasil;
     }
 }
