@@ -24,6 +24,34 @@ bash scripts/uji.sh       # jalankan tes minggu 1 sampai minggu aktif
 
 `minggu-aktif.txt` diatur dosen dan ikut terbarui lewat `upstream`. Tes minggu yang belum aktif tidak dijalankan.
 
+## Menjalankan aplikasi (Aset-Pinjam API)
+
+Prasyarat: JDK 21, Maven, dan Docker Desktop yang sedang berjalan.
+
+1. Salin `.env.example` menjadi `.env`, lalu ganti `DB_PASSWORD` dengan kata sandi lokal Anda.
+   `.env` tidak di-commit karena sudah ada di `.gitignore`.
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+2. Jalankan database dan API sekaligus:
+   ```powershell
+   docker compose up --build
+   ```
+   Tunggu log `Started AsetPinjamApplication`. Perintah ini berjalan di foreground; tekan `Ctrl+C` untuk berhenti.
+   Gunakan `docker compose down -v` untuk menghapus data dan mulai dari awal.
+3. Buka Swagger UI di `http://localhost:8080/swagger-ui.html` (spesifikasi OpenAPI di `http://localhost:8080/v3/api-docs`).
+
+Alur singkat di Swagger: `POST /api/aset` untuk membuat aset, `POST /api/peminjaman` untuk mengajukan,
+lalu `setujui`, `pinjam`, dan `kembalikan` pada `/api/peminjaman/{id}`. Laporan ada di `/api/laporan/aset-per-jenis`
+dan `/api/laporan/peminjaman-per-periode?dari=yyyy-MM-dd&sampai=yyyy-MM-dd`.
+
+Menjalankan tes:
+```powershell
+.\scripts\uji.ps1 -Minggu 14
+```
+Muat isi `.env` ke sesi PowerShell lebih dulu (variabel `DB_URL`, `DB_USER`, `DB_PASSWORD`); jika `DB_URL` kosong,
+`Minggu11DaoTest` dilewati (Skipped) dan hasil hijaunya tidak berarti. Keputusan aturan ambigu ada di `docs/asumsi.md`.
+
 ## Panduan lengkap dari nol
 
 Jika Anda membutuhkan panduan langkah demi langkah mulai dari instalasi JDK 21, Maven, Git, Docker, PostgreSQL, JDBC, Spring Boot, hingga persiapan UAS, buka **[docs/panduan/README.md](docs/panduan/README.md)**. Seluruh proyek ini dikerjakan secara **individu** dari awal hingga akhir (bukan tugas kelompok).
