@@ -61,6 +61,12 @@ public class AsetController {
         return service.cari(kode);
     }
 
+    @Operation(summary = "Ubah nama atau kondisi aset", description = "404 bila tidak ditemukan, 400 bila nama kosong.")
+    @PutMapping("/{kode}")
+    public AsetResponse ubah(@PathVariable String kode, @Valid @RequestBody AsetUbahRequest permintaan) {
+        return service.ubah(kode, permintaan);
+    }
+
     @DeleteMapping("/{kode}")
     @Operation(summary = "Hapus aset", description = "204 bila berhasil, 404 bila tidak ditemukan.")
     public ResponseEntity<Void> hapus(@PathVariable String kode) {
