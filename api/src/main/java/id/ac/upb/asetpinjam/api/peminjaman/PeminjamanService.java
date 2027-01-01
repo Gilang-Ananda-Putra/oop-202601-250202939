@@ -44,7 +44,17 @@ public class PeminjamanService {
         this.jam = jam;
     }
 
-    /** FR-2 dan FR-3: ajukan peminjaman. Status awal DIAJUKAN. */
+    /**
+     * FR-2 dan FR-3: mengajukan peminjaman. Status awal DIAJUKAN.
+     *
+     * @param permintaan peminjam, kode aset, dan rentang waktu
+     * @return peminjaman yang tersimpan, denda 0
+     * @throws id.ac.upb.asetpinjam.api.aset.AsetTidakDitemukanException bila aset tidak ada (404)
+     * @throws DataTidakDitemukanException bila peminjam tidak ada (404)
+     * @throws AsetTidakTersediaException bila aset tidak bisa dipinjam (409)
+     * @throws IllegalArgumentException bila durasi ruang melebihi batas varian (400)
+     * @throws id.ac.upb.asetpinjam.exception.PeminjamanBentrokException bila jadwal beririsan (409)
+     */
     public PeminjamanDto.Respons ajukan(PeminjamanDto.AjukanRequest permintaan) {
         Aset aset = asetRepository.cariByKode(permintaan.kodeAset())
                 .orElseThrow(() -> new AsetTidakDitemukanException(permintaan.kodeAset()));
@@ -99,7 +109,15 @@ public class PeminjamanService {
         return PeminjamanDto.Respons.dari(p, 0);
     }
 
-    /** FR-5 dan FR-6: pengembalian, catat kondisi aset, hitung denda lewat LayananDenda (Strategy). */
+    /**
+     * FR-5 dan FR-6: pengembalian. Mencatat kondisi aset dan menghitung denda lewat LayananDenda (Strategy).
+     *
+     * @param id id peminjaman berstatus DIPINJAM
+     * @param permintaan kondisi aset dan waktu kembali (boleh kosong, dipakai waktu sekarang)
+     * @return peminjaman berstatus DIKEMBALIKAN beserta denda
+     * @throws DataTidakDitemukanException bila id tidak ada (404)
+     * @throws id.ac.upb.asetpinjam.exception.StatusTidakSahException bila status bukan DIPINJAM (409)
+     */
     public PeminjamanDto.Respons kembalikan(String id, PeminjamanDto.KembalikanRequest permintaan) {
         Peminjaman p = ambil(id);
         LocalDateTime kembali = permintaan.waktuKembali() != null

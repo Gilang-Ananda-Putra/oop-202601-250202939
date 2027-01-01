@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
  * Minggu 12. Kontrak HTTP:
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/aset")
+@Tag(name = "Aset", description = "Kelola aset: ruang, laptop, dan alat laboratorium")
 public class AsetController {
 
     private final AsetService service;
@@ -32,16 +35,19 @@ public class AsetController {
         this.service = service;
     }
 
+    @Operation(summary = "Buat aset baru", description = "201 bila berhasil, 409 bila kode sudah ada, 400 bila isian tidak valid.")
     @PostMapping
     public ResponseEntity<AsetResponse> buat(@Valid @RequestBody AsetRequest permintaan) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.buat(permintaan));
     }
 
+    @Operation(summary = "Daftar semua aset")
     @GetMapping
     public List<AsetResponse> semua() {
         return service.semua();
     }
 
+    @Operation(summary = "Daftar aset dalam halaman")
     @GetMapping("/halaman")
     public Halaman<AsetResponse> halaman(
             @RequestParam(defaultValue = "0") int halaman,
@@ -49,12 +55,14 @@ public class AsetController {
         return service.halaman(halaman, ukuran);
     }
 
+    @Operation(summary = "Cari aset berdasarkan kode", description = "404 bila tidak ditemukan.")
     @GetMapping("/{kode}")
     public AsetResponse cari(@PathVariable String kode) {
         return service.cari(kode);
     }
 
     @DeleteMapping("/{kode}")
+    @Operation(summary = "Hapus aset", description = "204 bila berhasil, 404 bila tidak ditemukan.")
     public ResponseEntity<Void> hapus(@PathVariable String kode) {
         service.hapus(kode);
         return ResponseEntity.noContent().build();
